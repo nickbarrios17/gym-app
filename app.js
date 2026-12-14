@@ -838,11 +838,15 @@ function App() {
     setU({ screen: 'home' });
   };
   const canBack = scr !== 'home' || !!(S.profile || S.picker || S.addSheet || S.viewerFull);
-  const backRef = useRef(), guard = useRef(false);
+  const backRef = useRef(), guard = useRef(false), skipPop = useRef(false);
   backRef.current = goBack;
-  useEffect(() => { if (canBack && !guard.current) { history.pushState({ gym: 1 }, ''); guard.current = true; } });
   useEffect(() => {
-    const f = () => { guard.current = false; backRef.current(); };
+    if (canBack && !guard.current) { history.pushState({ gym: 1 }, ''); guard.current = true; }
+    // Volviste al inicio con los botones de la app: se quita la entrada extra para que un solo «atrás» cierre la app
+    else if (!canBack && guard.current) { guard.current = false; skipPop.current = true; history.back(); }
+  });
+  useEffect(() => {
+    const f = () => { guard.current = false; if (skipPop.current) { skipPop.current = false; return; } backRef.current(); };
     window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f);
   }, []);
 
