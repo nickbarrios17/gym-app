@@ -632,7 +632,7 @@ function App() {
             <button onClick=${() => { if (ce.sets.length > 1 && confirm('¿Quitar la serie ' + (i + 1) + '?')) removeSet(i); }} style=${sx(`font-size:14px;font-weight:500;color:${st.done ? 'var(--color-accent-300)' : 'var(--color-text)'};background:transparent;border:0;padding:0;text-align:left;cursor:pointer`)}>${i + 1}</button>
             <span style=${sx('font-size:13px;color:var(--color-neutral-500)')}>${prevTxt}</span>
             <input class="input" inputmode="decimal" value=${st.wStr ?? fw(st.w)} onChange=${e => { const v = e.target.value, w = parseW(v); updSet(i, w == null ? { wStr: v } : { wStr: v, w }); }} style=${sx('text-align:center;min-height:38px;padding:4px')} />
-            <input class="input" inputmode="numeric" value=${String(st.reps)} onChange=${e => { const v = parseInt(e.target.value, 10); updSet(i, { reps: isNaN(v) ? 0 : v }); }} style=${sx('text-align:center;min-height:38px;padding:4px')} />
+            <input class="input" inputmode="numeric" value=${st.reps ? String(st.reps) : ''} onChange=${e => { const v = parseInt(e.target.value, 10); updSet(i, { reps: isNaN(v) ? 0 : v }); }} style=${sx('text-align:center;min-height:38px;padding:4px')} />
             <button onClick=${() => toggleSet(i)} aria-label="Completar serie" style=${sx(`width:40px;height:40px;border-radius:var(--radius-md);border:1px solid ${st.done ? 'var(--color-accent)' : 'var(--color-divider)'};background:${st.done ? 'var(--color-accent)' : 'transparent'};color:${st.done ? 'var(--color-bg)' : 'var(--color-neutral-600)'};display:grid;place-items:center;cursor:pointer`)}><i class="ph-bold ph-check"></i></button>
           </div>`)}
           <button class="btn btn-ghost" onClick=${addSet} style=${sx('align-self:flex-start;margin-top:6px')}><i class="ph ph-plus"></i>Añadir serie</button>
@@ -679,7 +679,9 @@ function App() {
     const sm = data.summary; if (!sm) return null;
     const updSum = p => upd(d => ({ summary: { ...d.summary, ...p } }));
     const save = () => {
-      upd(d => ({ history: [{ id: 'h' + Date.now(), name: sm.name, date: sm.start, elapsed: sm.elapsed, kcal: sm.kcal, vol: Math.round(sm.vol), notes: sm.notes, tags: sm.tags, ex: sm.ex }, ...d.history], summary: null }));
+      // id fijo por sesión: si se guarda en el celular y en la PC, no se duplica
+      const hid = 'h' + sm.start;
+      upd(d => ({ history: [{ id: hid, name: sm.name, date: sm.start, elapsed: sm.elapsed, kcal: sm.kcal, vol: Math.round(sm.vol), notes: sm.notes, tags: sm.tags, ex: sm.ex }, ...d.history.filter(x => x.id !== hid)], summary: null }));
       setU({ screen:'home' }); toast('Sesión guardada');
     };
     const discard = () => { if (!confirm('¿Descartar esta sesión sin guardarla?')) return; upd({ summary: null }); setU({ screen:'home' }); };
@@ -821,6 +823,29 @@ function App() {
 
   // ════════ ESTRUCTURA ════════
   const scr = S.screen;
+
+  // Botón «atrás» del celular (y del navegador): vuelve a la pantalla anterior en vez de cerrar la app
+  const goBack = () => {
+    if (S.profile) return setU({ profile: null });
+    if (S.picker) return setU({ picker: false, pickQ: '' });
+    if (S.addSheet) return setU({ addSheet: false });
+    if (S.viewerFull) return setU({ viewerFull: false });
+    if (scr === 'summary') return; // hay que guardar o descartar la sesión
+    if (scr === 'detail') return setU({ screen: backTo(S.detailFrom) });
+    if (scr === 'gif') return setU({ screen: backTo(S.gifFrom) });
+    if (scr === 'hist') return setU({ screen: S.histFrom });
+    if (scr === 'editor') return setU({ editing: null, screen: 'routines' });
+    setU({ screen: 'home' });
+  };
+  const canBack = scr !== 'home' || !!(S.profile || S.picker || S.addSheet || S.viewerFull);
+  const backRef = useRef(), guard = useRef(false);
+  backRef.current = goBack;
+  useEffect(() => { if (canBack && !guard.current) { history.pushState({ gym: 1 }, ''); guard.current = true; } });
+  useEffect(() => {
+    const f = () => { guard.current = false; backRef.current(); };
+    window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f);
+  }, []);
+
   const navActive = scr === 'detail' ? S.detailFrom : scr === 'gif' ? S.gifFrom : scr === 'editor' ? 'routines' : scr === 'hist' ? S.histFrom : scr;
   const navScreens = ['home','routines','library','progress'];
   const showNav = navScreens.includes(scr) || (scr === 'detail' && S.detailFrom !== 'session') || (scr === 'gif' && S.gifFrom !== 'session') || scr === 'hist';

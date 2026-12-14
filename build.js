@@ -26,7 +26,7 @@ fs.writeFileSync(path.join(root, 'config.js'), cfg(true)); // uso local en esta 
 // 3. www/ (lo que se publica en la web o se mete en el APK)
 const www = path.join(root, 'www');
 fs.rmSync(www, { recursive: true, force: true });
-['index.html', 'app.js', 'app.css', 'nocturne.css', 'merge.js', 'mannequin.js', 'manifest.webmanifest', 'icon.svg', 'sw.js'].forEach(f => cp(path.join(root, f), path.join(www, f)));
+['index.html', 'app.js', 'app.css', 'nocturne.css', 'merge.js', 'mannequin.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'sw.js'].forEach(f => cp(path.join(root, f), path.join(www, f)));
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const p = path.join(d, e.name); e.isDirectory() ? walk(p) : cp(p, path.join(www, path.relative(root, p))); });
 walk(path.join(root, 'vendor'));
 fs.writeFileSync(path.join(www, 'config.js'), cfg(apk));
